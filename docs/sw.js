@@ -1,6 +1,6 @@
 /* HamPrep service worker: precache everything on install, serve cache-first.
    CACHE and ASSETS are filled in by build.py. */
-const CACHE = "hamprep-01077077b5";
+const CACHE = "hamprep-bf2e355b5e";
 const ASSETS = [
  "./",
  "./LICENSE-question-data.txt",
