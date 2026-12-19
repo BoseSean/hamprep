@@ -121,6 +121,14 @@ body.sess main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .fb{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font:700 18px var(--d)}
 .fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
 .hist{color:var(--mut);font-size:14px;margin:2px 0 14px}
+.xp{margin:12px 0 10px;padding:12px 14px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:calc(15.5px*var(--fs));line-height:1.65}
+.xp .xh,.xpd summary{font:700 13px var(--d);letter-spacing:.04em;color:var(--mut)}
+.xp .xh{margin-bottom:3px}.xp p,.xpd p{margin:0;overflow-wrap:anywhere}.xp p+p,.xpd p+p{margin-top:7px}
+.xpd{margin:8px 0 0}.xpd summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none;color:var(--hi)}
+.xpd summary::-webkit-details-marker{display:none}.xpd summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;margin:0 3px 0 1px}
+.xpd[open] summary::before{transform:rotate(45deg)}
+.xpd .xb{padding:9px 12px 10px;border-radius:11px;background:var(--card);font-size:calc(15px*var(--fs));line-height:1.65}
+.hide .bq:not(.rev) .xpd{display:none}
 .hint{color:var(--mut);font-size:13px}
 @media (hover:none),(pointer:coarse){.hint{display:none}}
 .fl2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}

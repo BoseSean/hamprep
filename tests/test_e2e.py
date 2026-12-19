@@ -9,6 +9,9 @@ SHOTS = f"{ROOT}/tests/shots"
 CHROME = os.environ.get("CHROME_PATH")  # optional system Chrome; default: Playwright's Chromium
 os.makedirs(SHOTS, exist_ok=True)
 DATA = {k: {q["id"]: q for q in json.load(open(f"{ROOT}/assets/data/{k}.json"))["qs"]} for k in ["tech", "general", "extra"]}
+XP = {k: json.load(open(f"{ROOT}/assets/explain/{k}.json", encoding="utf-8")) if os.path.exists(f"{ROOT}/assets/explain/{k}.json") else {}
+      for k in ["tech", "general", "extra"]}
+norm = lambda t: "".join(t.split())
 POOLKEY = {"Technician": "tech", "General": "general", "Extra": "extra"}
 random.seed(7)
 OFFLINE_URL = "file://" + f"{ROOT}/docs/hamprep-offline.html"
@@ -78,7 +81,9 @@ try:
             if i == 5:
                 page.screenshot(path=f"{SHOTS}/02_study_answered.png")
             if not ok and not os.path.exists(f"{SHOTS}/03_study_wrong.png"):
-                page.screenshot(path=f"{SHOTS}/03_study_wrong.png")
+                xp = page.locator(".xp")
+                check("explanation shown after a wrong answer", xp.count() == 1 and norm("".join(xp.locator("p").all_inner_texts())) == norm(XP["tech"][qid]), qid)
+                page.screenshot(path=f"{SHOTS}/03_study_wrong.png", full_page=True)
             # auto-advance happens on correct; otherwise press next
             if ok:
                 page.wait_for_function("!document.querySelector('.fb')", timeout=3000)
@@ -168,6 +173,7 @@ try:
         page.screenshot(path=f"{SHOTS}/10_exam_result.png", full_page=True)
         wrong_n = page.locator("article.bq").count()
         check("exam wrong list has 4", wrong_n == 4, wrong_n)
+        check("exam wrong list has explanations", page.locator("article.bq .xp").count() == wrong_n, page.locator("article.bq .xp").count())
 
         # ---- browse ----
         page.goto("http://127.0.0.1:8765/#browse")
@@ -176,6 +182,10 @@ try:
         page.wait_for_timeout(400)
         cnt = page.locator("#bhead span").inner_text()
         check("browse search works", int(cnt.split()[0]) > 3, cnt)
+        first = page.locator(".bq").first
+        first.locator(".xpd summary").click()
+        check("browse explanation opens without toggling the card",
+              first.locator(".xpd").get_attribute("open") is not None and "rev" not in (first.get_attribute("class") or ""))
         page.screenshot(path=f"{SHOTS}/11_browse.png")
         page.locator(".bq .star").first.click()
         page.locator("#bq").fill("")
@@ -269,6 +279,8 @@ try:
         pg.locator("button.figt").first.click()
         pg.wait_for_function("document.querySelector('.zoom img').complete && document.querySelector('.zoom img').naturalWidth > 0", timeout=5000)
         check("single-file figure (data URI) loads", True)
+        nx = pg.evaluate("['tech','general','extra'].reduce((n, k) => n + HAMPREP_DATA[k].qs.filter(q => q.x).length, 0)")
+        check("single-file carries every explanation in assets/explain", nx == sum(len(v) for v in XP.values()), nx)
         pg.reload()
         pg.wait_for_selector("#blist")
         pg.goto(OFFLINE_URL + "#home")

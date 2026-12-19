@@ -40,6 +40,26 @@ def render_icons():
         b.close()
 
 
+def pool_data(k):
+    """assets/data/<k>.json with assets/explain/<k>.json merged in as each question's "x" (讲解)."""
+    p = json.load(open(os.path.join(ASSETS, "data", k + ".json"), encoding="utf-8"))
+    xp = os.path.join(ASSETS, "explain", k + ".json")
+    xs = json.load(open(xp, encoding="utf-8")) if os.path.exists(xp) else {}
+    for q in p["qs"]:
+        if xs.get(q["id"]):
+            q["x"] = xs[q["id"]]
+    missing = sum(1 for q in p["qs"] if "x" not in q)
+    if missing:
+        print(f"warning: {k}: {missing} of {len(p['qs'])} questions have no explanation")
+    return p
+
+
+def dump_pool(p):
+    """Same layout as assets/data: header on one line, one question per line."""
+    head = json.dumps({k: v for k, v in p.items() if k != "qs"}, ensure_ascii=False)
+    return head[:-1] + ',\n"qs":[\n' + ",\n".join(json.dumps(q, ensure_ascii=False) for q in p["qs"]) + "\n]}\n"
+
+
 def site_files():
     out = []
     for dp, dirs, fs in os.walk(SITE):
@@ -56,8 +76,12 @@ def build():
         render_icons()
     shutil.rmtree(SITE, ignore_errors=True)
     os.makedirs(SITE)
-    for sub in ["data", "fig", "fonts", "icons"]:
+    for sub in ["fig", "fonts", "icons"]:
         shutil.copytree(os.path.join(ASSETS, sub), os.path.join(SITE, sub))
+    os.makedirs(os.path.join(SITE, "data"))
+    pools = {k: pool_data(k) for k in POOLS}
+    for k, p in pools.items():
+        open(os.path.join(SITE, "data", k + ".json"), "w", encoding="utf-8").write(dump_pool(p))
     for f in ["index.html", "app.js"]:
         shutil.copy(os.path.join(SRC, f), SITE)
     shutil.copy(os.path.join(ASSETS, "LICENSE-question-data.txt"), SITE)
@@ -100,7 +124,7 @@ def build():
     for f in os.listdir(os.path.join(ASSETS, "fonts")):
         html = html.replace(f"url(fonts/{f})", f"url(data:font/woff2;base64,{b64(os.path.join(ASSETS, 'fonts', f))})")
     assert "url(fonts/" not in html
-    data = {k: json.load(open(os.path.join(ASSETS, "data", k + ".json"), encoding="utf-8")) for k in POOLS}
+    data = pools
     figdir = os.path.join(ASSETS, "fig")
     figs = {f[:-4]: "data:image/png;base64," + b64(os.path.join(figdir, f)) for f in sorted(os.listdir(figdir)) if f.endswith(".png")}
     js_data = ("window.HAMPREP_DATA=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"

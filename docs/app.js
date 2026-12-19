@@ -225,6 +225,9 @@ function ansList(q, perm, st) {
     return `<li><button data-act="ans" data-pos="${pos}" class="${c}" ${st.done ? 'disabled' : ''}><span class="L">${L4[pos]}</span><span class="tx">${esc(q.a[oi])}</span></button></li>`;
   }).join('')}</ol>`;
 }
+const xpText = q => q.x.split('\n').map(t => `<p>${esc(t)}</p>`).join('');
+const xpBox = q => q.x ? `<div class="xp"><div class="xh">讲解</div>${xpText(q)}</div>` : '';
+const xpFold = q => q.x ? `<details class="xpd"><summary data-act="xpt">讲解</summary><div class="xb">${xpText(q)}</div></details>` : '';
 const topBar = (title, back) => `<div class="band"><div class="wrap tb">${back ? `<button class="ib" data-act="${back}" aria-label="返回">${ic('back')}</button>` : ''}<h1>${esc(title)}</h1></div></div>`;
 
 /* S-meter style gauge */
@@ -371,6 +374,7 @@ function renderStudy() {
   const q = sess.q, st = qst(q.id);
   const after = sess.done
     ? `<div class="fb ${sess.okNow ? 'ok' : 'bad'}" role="status">${ic(sess.okNow ? 'check' : 'x')}${sess.okNow ? '回答正确' : (sess.pick == null ? '正确答案是 ' : '答错了 · 正确答案是 ') + L4[sess.perm.indexOf(q.c)]}</div>
+       ${xpBox(q)}
        <p class="hist">这道题累计答过 ${st.n} 次，答对 ${st.c} 次</p>
        <button class="btn pri wide" data-act="next">下一题 ${ic('next')}</button>`
     : `<div class="row2"><button class="btn" data-act="idk">不知道，看答案</button><span class="hint">键盘：A–D 或 1–4 作答，Enter 下一题，S 收藏</span></div>`;
@@ -400,7 +404,7 @@ function renderFlash() {
   const q = sess.q;
   main.innerHTML = sessBar() + `<div class="wrap"><section>${qMeta(q)}<p class="qt">${esc(q.q)}</p>${q.f ? figHtml(q.f) : ''}
     ${sess.rev
-      ? ansList(q, sess.perm, { done: true, pick: null }) + `<div class="fl2"><button class="btn bad" data-act="fno">${ic('x')} 没想起来</button><button class="btn pri" data-act="fyes">${ic('check')} 我会</button></div><p class="hint">键盘：1 / ← 没想起来，2 / → 我会</p>`
+      ? ansList(q, sess.perm, { done: true, pick: null }) + xpBox(q) + `<div class="fl2"><button class="btn bad" data-act="fno">${ic('x')} 没想起来</button><button class="btn pri" data-act="fyes">${ic('check')} 我会</button></div><p class="hint">键盘：1 / ← 没想起来，2 / → 我会</p>`
       : `<p class="note">先在心里回答，再翻开看。</p><button class="btn pri wide reveal" data-act="reveal">显示答案</button><p class="hint">键盘：空格 显示答案</p>`}
   </section></div>`;
 }
@@ -489,7 +493,7 @@ function renderResult() {
     ${P.subs.map(s => { const b = ex.subs[s.id] || [0, 0]; return `<div class="rsub"><b class="sid">${s.id}</b><span>${esc(s.title)}<span class="bar"><i style="width:${b[1] ? (b[0] / b[1] * 100).toFixed(1) : 0}%"></i></span></span><span class="pct sm">${b[0]}/${b[1]}</span></div>`; }).join('')}
     <h2>错题 ${wrong.length}</h2>
     ${wrong.length ? wrong.map(w => `<article class="bq"><div class="qmeta"><span class="qid">${w.q.id}</span><span class="gt"></span><span></span>${starBtn(w.q.id)}</div><p class="bqt">${esc(w.q.q)}</p>${w.q.f ? `<button class="figt" data-act="zoom" data-f="${esc(w.q.f)}">查看 Figure ${esc(w.q.f.toUpperCase())}</button>` : ''}
-      <ol class="opts">${w.q.a.map((a, i) => `<li class="${i === w.q.c ? 'ok' : ''}" ${i === w.oi ? 'style="background:var(--badbg)"' : ''}><b>${L4[i]}</b><span>${esc(a)}${i === w.oi ? ' <small>（你的答案）</small>' : ''}</span></li>`).join('')}</ol>${w.oi < 0 ? '<p class="hist">未作答</p>' : ''}</article>`).join('') : '<p class="empty">全对，漂亮。</p>'}
+      <ol class="opts">${w.q.a.map((a, i) => `<li class="${i === w.q.c ? 'ok' : ''}" ${i === w.oi ? 'style="background:var(--badbg)"' : ''}><b>${L4[i]}</b><span>${esc(a)}${i === w.oi ? ' <small>（你的答案）</small>' : ''}</span></li>`).join('')}</ol>${w.oi < 0 ? '<p class="hist">未作答</p>' : ''}${xpBox(w.q)}</article>`).join('') : '<p class="empty">全对，漂亮。</p>'}
   </div>`;
 }
 
@@ -536,6 +540,7 @@ function bItem(q) {
     <p class="bqt">${esc(q.q)}</p>
     ${q.f ? `<button class="figt" data-act="zoom" data-f="${esc(q.f)}">查看 Figure ${esc(q.f.toUpperCase())}</button>` : ''}
     <ol class="opts">${q.a.map((a, i) => `<li class="${i === q.c ? 'ok' : ''}"><b>${L4[i]}</b><span>${esc(a)}</span></li>`).join('')}</ol>
+    ${xpFold(q)}
     ${st.n ? `<p class="hist">答过 ${st.n} 次 · 对 ${st.c} 次</p>` : ''}
   </article>`;
 }
@@ -612,7 +617,7 @@ function renderPrefs() {
   main.innerHTML = topBar('设置') + `<div class="wrap">
     <h2>学习</h2>
     ${sw('shuffle', '打乱选项顺序', '避免靠位置记答案；“All these choices are correct”这类选项留在原位')}
-    ${sw('auto', '答对后自动下一题', '答错时会停下来，让你看清正确答案')}
+    ${sw('auto', '答对后自动下一题', '答错时会停下来，让你看清正确答案和讲解。想每题都看讲解就关掉')}
     <div class="pref"><span><b>新题出现顺序</b><small>智能学习里第一次见到的题</small></span>${seg('order', [['random', '随机'], ['seq', '按题号']])}</div>
     <div class="pref"><span><b>字号</b><small>题目和选项的大小</small></span>${seg('fs', [[0.92, '小'], [1, '中'], [1.12, '大']])}</div>
     <h2>离线使用</h2>
@@ -624,9 +629,10 @@ function renderPrefs() {
     <button class="btn bad" data-act="reset">清空 ${esc(cur.P.name)} 的学习记录</button>
     <h2>关于题库</h2>
     ${POOLS.map(([k]) => DATA[k]).filter(Boolean).map(p => `<p class="src"><b>${esc(p.name)}</b> · ${p.element} · ${p.qs.length} 题 · ${esc(p.source)} · 适用 ${esc(p.valid[0])} 至 ${esc(p.valid[1])}</p>`).join('')}
-    <p class="note">题目、选项和图来自 NCVEC 题库委员会发布的公有领域题库，已去掉官方勘误撤下的题。考试时每组随机抽 1 题，所以“通过率预测”按组计算。没有题目讲解。</p>
+    <p class="note">题目、选项和图来自 NCVEC 题库委员会发布的公有领域题库，已去掉官方勘误撤下的题。考试时每组随机抽 1 题，所以“通过率预测”按组计算。</p>
+    <p class="note">讲解是本应用原创的中文说明，由 AI 撰写并复核过，仍可能有错漏；以题库官方答案为准。</p>
     <p class="note">题库 JSON 与图片整理自 russolsen/ham_radio_question_pool（Apache-2.0）；字体 Inter Tight（SIL OFL 1.1）。与 HamStudy.org 无关。</p>
-    <p class="note">HamPrep 1.0</p>
+    <p class="note">HamPrep 1.1</p>
   </div>`;
   paintOff();
 }
@@ -779,6 +785,7 @@ const ACT = {
   bmore: () => { br.lim += 40; drawBrowse(); },
   bstudy: () => startSess('study', { type: 'ids', ids: browseItems().map(q => q.id), title: '题库筛选' }),
   brev: el => el.classList.toggle('rev'),
+  xpt: () => {}, // the <summary> opens its <details>; keep the click from toggling the card
   setv: el => { const k = el.dataset.k; cfg[k] = k === 'fs' ? +el.dataset.v : el.dataset.v; saveCfg(); applyFs(); renderPrefs(); },
   export: () => exportData(),
   import: () => importDialog(),
